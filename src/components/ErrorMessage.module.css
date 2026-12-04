@@ -1,0 +1,17 @@
+.error {
+  padding: 1rem 1.25rem;
+  border: 1px solid #f1a7a7;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #8a1c1c;
+}
+
+.title {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.details {
+  margin: 0;
+  font-size: 0.875rem;
+}
