@@ -3,10 +3,10 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: 12px;
-  background: #fff;
+  background: var(--color-surface);
   box-shadow:
-    0 1px 2px rgba(17, 17, 26, 0.06),
-    0 4px 12px rgba(17, 17, 26, 0.06);
+    0 1px 2px var(--color-shadow),
+    0 4px 12px var(--color-shadow);
   transition:
     transform 200ms ease,
     box-shadow 200ms ease;
@@ -15,14 +15,14 @@
 .card:hover {
   transform: translateY(-5px);
   box-shadow:
-    0 4px 8px rgba(17, 17, 26, 0.08),
-    0 14px 28px rgba(17, 17, 26, 0.16);
+    0 4px 8px var(--color-shadow-mid),
+    0 14px 28px var(--color-shadow-strong);
 }
 
 .posterFrame {
   overflow: hidden;
   aspect-ratio: 210 / 295;
-  background: #e4e4e9;
+  background: var(--color-poster-bg);
 }
 
 .poster,
@@ -46,8 +46,8 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: #dcdce2;
-  color: #5c5b66;
+  background: var(--color-placeholder-bg);
+  color: var(--color-text-soft);
   font-size: 0.9rem;
   text-align: center;
 }
@@ -82,21 +82,21 @@
 }
 
 .year {
-  color: #6e6d78;
+  color: var(--color-text-muted);
 }
 
 .rating {
   flex-shrink: 0;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(255, 193, 7, 0.22);
-  color: #7a5200;
+  background: var(--color-rating-bg);
+  color: var(--color-rating-text);
   font-weight: 600;
   white-space: nowrap;
 }
 
 .noRating {
-  color: #6e6d78;
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-style: italic;
   text-align: right;

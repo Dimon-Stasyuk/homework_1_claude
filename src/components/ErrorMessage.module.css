@@ -1,9 +1,9 @@
 .error {
   padding: 1rem 1.25rem;
-  border: 1px solid #f1a7a7;
+  border: 1px solid var(--color-error-border);
   border-radius: 8px;
-  background: #fdecec;
-  color: #8a1c1c;
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
 }
 
 .title {

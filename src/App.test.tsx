@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { SHOWS_URL, searchShowsUrl, type TvmazeShow } from './api/tvmaze'
+import { THEME_STORAGE_KEY } from './lib/theme'
 
 function makeShow(id: number, overrides: Partial<TvmazeShow> = {}): TvmazeShow {
   return {
@@ -203,6 +204,48 @@ describe('App', () => {
       expect(alert).toHaveTextContent('Не вдалося завантажити серіали.')
       expect(alert).toHaveTextContent('Failed to fetch')
       expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('theme', () => {
+    beforeEach(() => {
+      localStorage.clear()
+      delete document.documentElement.dataset.theme
+      stubFetch(() => new Promise<Response>(() => {}))
+    })
+
+    function themeButton(name: string) {
+      return screen.getByRole('button', { name })
+    }
+
+    it('starts with the light theme when nothing is saved and the system theme is unknown', () => {
+      render(<App />)
+
+      expect(screen.getByRole('group', { name: 'Тема' })).toBeInTheDocument()
+      expect(themeButton('Світла')).toHaveAttribute('aria-pressed', 'true')
+      expect(themeButton('Темна')).toHaveAttribute('aria-pressed', 'false')
+      expect(document.documentElement.dataset.theme).toBe('light')
+      expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull()
+    })
+
+    it('switches to the dark theme and saves the choice', () => {
+      render(<App />)
+
+      fireEvent.click(themeButton('Темна'))
+
+      expect(document.documentElement.dataset.theme).toBe('dark')
+      expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+      expect(themeButton('Темна')).toHaveAttribute('aria-pressed', 'true')
+      expect(themeButton('Світла')).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('restores the saved dark theme on load', () => {
+      localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+
+      render(<App />)
+
+      expect(document.documentElement.dataset.theme).toBe('dark')
+      expect(themeButton('Темна')).toHaveAttribute('aria-pressed', 'true')
     })
   })
 })

@@ -4,11 +4,57 @@
   box-sizing: border-box;
 }
 
+/* Keep --color-bg in both themes in sync with the inline style in index.html. */
 :root {
+  --color-bg: #f5f5f7;
+  --color-text: #1c1b22;
+  --color-text-muted: #6e6d78;
+  --color-text-soft: #5c5b66;
+  --color-surface: #fff;
+  --color-border: #d0d0d8;
+  --color-poster-bg: #e4e4e9;
+  --color-placeholder-bg: #dcdce2;
+  --color-accent: #4a3aff;
+  --color-focus-ring: rgb(74 58 255 / 25%);
+  --color-on-accent: #fff;
+  --color-rating-bg: rgba(255, 193, 7, 0.22);
+  --color-rating-text: #7a5200;
+  --color-error-bg: #fdecec;
+  --color-error-border: #f1a7a7;
+  --color-error-text: #8a1c1c;
+  --color-shadow: rgba(17, 17, 26, 0.06);
+  --color-shadow-mid: rgba(17, 17, 26, 0.08);
+  --color-shadow-strong: rgba(17, 17, 26, 0.16);
+
+  color-scheme: light;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.4;
-  color: #1c1b22;
-  background: #f5f5f7;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #121216;
+  --color-text: #ececf1;
+  --color-text-muted: #a3a2ad;
+  --color-text-soft: #b1b0ba;
+  --color-surface: #1e1e25;
+  --color-border: #44434e;
+  --color-poster-bg: #2a2a32;
+  --color-placeholder-bg: #2f2f38;
+  --color-accent: #8b80ff;
+  --color-focus-ring: rgb(139 128 255 / 35%);
+  --color-on-accent: #121216;
+  --color-rating-bg: rgba(255, 193, 7, 0.16);
+  --color-rating-text: #ffd166;
+  --color-error-bg: #3a1a1c;
+  --color-error-border: #7a2f33;
+  --color-error-text: #ffb3b3;
+  --color-shadow: rgba(0, 0, 0, 0.35);
+  --color-shadow-mid: rgba(0, 0, 0, 0.45);
+  --color-shadow-strong: rgba(0, 0, 0, 0.55);
+
+  color-scheme: dark;
 }
 
 body {
