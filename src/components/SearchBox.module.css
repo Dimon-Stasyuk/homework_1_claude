@@ -1,0 +1,18 @@
+.input {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 2rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #d0d0d8;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.input:focus {
+  border-color: #4a3aff;
+  outline: 2px solid rgb(74 58 255 / 25%);
+  outline-offset: 0;
+}

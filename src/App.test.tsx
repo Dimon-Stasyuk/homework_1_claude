@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { SHOWS_URL, type TvmazeShow } from './api/tvmaze'
+import { SHOWS_URL, searchShowsUrl, type TvmazeShow } from './api/tvmaze'
 
 function makeShow(id: number, overrides: Partial<TvmazeShow> = {}): TvmazeShow {
   return {
@@ -14,7 +14,7 @@ function makeShow(id: number, overrides: Partial<TvmazeShow> = {}): TvmazeShow {
   }
 }
 
-function stubFetch(impl: () => Promise<Response>) {
+function stubFetch(impl: (url: string) => Promise<Response>) {
   const fetchMock = vi.fn(impl)
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -97,5 +97,112 @@ describe('App', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('HTTP 500')
     expect(screen.queryAllByRole('article')).toHaveLength(0)
+  })
+
+  describe('search', () => {
+    const catalog = Array.from({ length: 20 }, (_, i) => makeShow(i + 1))
+
+    /** Answers the catalog URL with 20 shows and every search URL with `search()`. */
+    function stubCatalogAndSearch(search: () => Promise<Response>) {
+      return stubFetch(async (url: string) => (url === SHOWS_URL ? jsonResponse(catalog) : search()))
+    }
+
+    function typeQuery(value: string) {
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Пошук за назвою серіалу' }), {
+        target: { value },
+      })
+    }
+
+    it('shows only results with the query in the name', async () => {
+      const fetchMock = stubCatalogAndSearch(async () =>
+        jsonResponse([
+          { score: 0.9, show: makeShow(101, { name: 'Gilmore Girls' }) },
+          { score: 0.8, show: makeShow(102, { name: 'Girls' }) },
+          { score: 0.5, show: makeShow(103, { name: 'Gils Family' }) },
+        ]),
+      )
+      render(<App />)
+      await screen.findAllByRole('article')
+
+      typeQuery('girls')
+
+      expect(await screen.findByText('Gilmore Girls')).toBeInTheDocument()
+      expect(screen.getAllByRole('article')).toHaveLength(2)
+      expect(screen.getByText('Girls')).toBeInTheDocument()
+      expect(screen.queryByText('Gils Family')).not.toBeInTheDocument()
+      expect(screen.getByText('2 серіали')).toBeInTheDocument()
+      expect(fetchMock).toHaveBeenCalledWith(searchShowsUrl('girls'), expect.anything())
+    })
+
+    it('shows "nothing found" instead of cards and the count', async () => {
+      stubCatalogAndSearch(async () => jsonResponse([]))
+      render(<App />)
+      await screen.findAllByRole('article')
+
+      typeQuery('qwertyzxc')
+
+      expect(await screen.findByText('Нічого не знайдено')).toBeInTheDocument()
+      expect(screen.queryAllByRole('article')).toHaveLength(0)
+      expect(screen.queryByText(/^\d+ серіал/)).not.toBeInTheDocument()
+    })
+
+    it('shows the initial catalog again when the field is cleared', async () => {
+      const fetchMock = stubCatalogAndSearch(async () => jsonResponse([]))
+      render(<App />)
+      await screen.findAllByRole('article')
+      typeQuery('qwertyzxc')
+      await screen.findByText('Нічого не знайдено')
+
+      typeQuery('')
+
+      expect(screen.getAllByRole('article')).toHaveLength(20)
+      expect(screen.getByText('20 серіалів')).toBeInTheDocument()
+      expect(screen.queryByText('Нічого не знайдено')).not.toBeInTheDocument()
+      expect(fetchMock.mock.calls.filter(([url]) => url === SHOWS_URL)).toHaveLength(1)
+    })
+
+    it('shows the loader while the search is pending', async () => {
+      stubCatalogAndSearch(() => new Promise<Response>(() => {}))
+      render(<App />)
+      await screen.findAllByRole('article')
+
+      typeQuery('girls')
+
+      expect(screen.getByRole('status')).toHaveTextContent('Завантаження…')
+      expect(screen.queryAllByRole('article')).toHaveLength(0)
+    })
+
+    it('shows the loader, not the old result, when the same query is typed again', async () => {
+      let searchCalls = 0
+      stubCatalogAndSearch(() => {
+        searchCalls += 1
+        return searchCalls === 1
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : new Promise<Response>(() => {})
+      })
+      render(<App />)
+      await screen.findAllByRole('article')
+      typeQuery('girls')
+      await screen.findByRole('alert')
+      typeQuery('')
+
+      typeQuery('girls')
+
+      expect(screen.getByRole('status')).toHaveTextContent('Завантаження…')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('shows an error message when the search fails', async () => {
+      stubCatalogAndSearch(() => Promise.reject(new TypeError('Failed to fetch')))
+      render(<App />)
+      await screen.findAllByRole('article')
+
+      typeQuery('girls')
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent('Не вдалося завантажити серіали.')
+      expect(alert).toHaveTextContent('Failed to fetch')
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
   })
 })

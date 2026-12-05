@@ -8,6 +8,11 @@ export interface ShowCardData {
   posterUrl: string | null
 }
 
+/** Case-insensitive substring match; spaces around the query are ignored. */
+export function nameContains(name: string, query: string): boolean {
+  return name.toLowerCase().includes(query.trim().toLowerCase())
+}
+
 export function toShowCard(show: TvmazeShow): ShowCardData {
   return {
     id: show.id,

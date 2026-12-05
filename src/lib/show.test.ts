@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TvmazeShow } from '../api/tvmaze'
-import { toShowCard } from './show'
+import { nameContains, toShowCard } from './show'
 
 describe('toShowCard', () => {
   it('maps a full show', () => {
@@ -37,5 +37,12 @@ describe('toShowCard', () => {
       rating: null,
       posterUrl: null,
     })
+  })
+})
+
+describe('nameContains', () => {
+  it('ignores case and spaces around the query', () => {
+    expect(nameContains('Gilmore Girls', '  GIRLS ')).toBe(true)
+    expect(nameContains('Lost Girl', 'girls')).toBe(false)
   })
 })
