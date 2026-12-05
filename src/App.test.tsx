@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { SHOWS_URL, searchShowsUrl, type TvmazeShow } from './api/tvmaze'
+import { SHOWS_URL, searchShowsUrl, showCreditsUrl, type TvmazeShow } from './api/tvmaze'
 import { THEME_STORAGE_KEY } from './lib/theme'
 
 function makeShow(id: number, overrides: Partial<TvmazeShow> = {}): TvmazeShow {
@@ -11,6 +11,8 @@ function makeShow(id: number, overrides: Partial<TvmazeShow> = {}): TvmazeShow {
     premiered: '2014-01-01',
     rating: { average: 7.2 },
     image: { medium: `https://example.com/${id}.jpg`, original: `https://example.com/${id}-o.jpg` },
+    genres: ['Drama'],
+    summary: `<p>Summary of show ${id}.</p>`,
     ...overrides,
   }
 }
@@ -204,6 +206,168 @@ describe('App', () => {
       expect(alert).toHaveTextContent('Не вдалося завантажити серіали.')
       expect(alert).toHaveTextContent('Failed to fetch')
       expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('details', () => {
+    const credits = {
+      _embedded: {
+        cast: Array.from({ length: 6 }, (_, i) => ({ person: { name: `Actor ${i + 1}` } })),
+        crew: [
+          { type: 'Executive Producer', person: { name: 'Some Producer' } },
+          { type: 'Creator', person: { name: 'Brian K. Vaughan' } },
+        ],
+      },
+    }
+
+    /** Answers the catalog URL with `shows` and every other URL with `details()`. */
+    function stubCatalogAndDetails(shows: TvmazeShow[], details: () => Promise<Response>) {
+      return stubFetch(async (url: string) => (url === SHOWS_URL ? jsonResponse(shows) : details()))
+    }
+
+    async function openShow(name: string) {
+      const card = await screen.findByRole('button', { name })
+      // A real click focuses the button; fireEvent.click in jsdom does not.
+      card.focus()
+      fireEvent.click(card)
+      return screen.getByRole('dialog', { name })
+    }
+
+    it('opens the details of the clicked show, with a loader until the credits arrive', async () => {
+      let answer: (response: Response) => void = () => {}
+      const fetchMock = stubCatalogAndDetails(
+        [
+          makeShow(1),
+          makeShow(2, {
+            name: 'Under the Dome',
+            premiered: '2013-06-24',
+            genres: ['Drama', 'Science-Fiction', 'Thriller'],
+            summary: '<p><b>Under the Dome</b> is the story of a small town &amp; a dome.</p>',
+          }),
+        ],
+        () => new Promise<Response>((resolve) => (answer = resolve)),
+      )
+      render(<App />)
+
+      const dialog = await openShow('Under the Dome')
+
+      expect(within(dialog).getByRole('heading', { name: 'Under the Dome' })).toBeInTheDocument()
+      expect(dialog).toHaveTextContent('Drama, Science-Fiction, Thriller')
+      expect(dialog).toHaveTextContent('2013')
+      expect(dialog).toHaveTextContent('Under the Dome is the story of a small town & a dome.')
+      expect(dialog).not.toHaveTextContent('<')
+      expect(dialog).not.toHaveTextContent('Show 1')
+      expect(within(dialog).getByRole('status')).toHaveTextContent('Завантаження…')
+      // While loading, the rows are already there, so the panel does not jump when data arrives.
+      expect(within(dialog).getByText('Автор', { selector: 'dt' })).toBeInTheDocument()
+      expect(within(dialog).getByText('В ролях', { selector: 'dt' })).toBeInTheDocument()
+      expect(fetchMock).toHaveBeenCalledWith(showCreditsUrl(2), expect.anything())
+
+      answer(jsonResponse(credits))
+
+      expect(await within(dialog).findByText('Brian K. Vaughan')).toBeInTheDocument()
+      expect(dialog).toHaveTextContent('Actor 1, Actor 2, Actor 3, Actor 4, Actor 5')
+      expect(dialog).not.toHaveTextContent('Actor 6')
+      expect(dialog).not.toHaveTextContent('Some Producer')
+      expect(within(dialog).queryByRole('status')).not.toBeInTheDocument()
+    })
+
+    it('shows placeholders for every missing field', async () => {
+      stubCatalogAndDetails(
+        [makeShow(1, { image: null, genres: [], premiered: null, summary: null })],
+        async () => jsonResponse({ _embedded: { cast: [], crew: [] } }),
+      )
+      render(<App />)
+
+      const dialog = await openShow('Show 1')
+
+      expect(await within(dialog).findByText('Автор невідомий')).toBeInTheDocument()
+      expect(dialog).toHaveTextContent('Немає інформації про акторів')
+      expect(dialog).toHaveTextContent('Немає постера')
+      expect(dialog).toHaveTextContent('Жанри не вказані')
+      expect(dialog).toHaveTextContent('Рік невідомий')
+      expect(dialog).toHaveTextContent('Опис відсутній')
+      expect(dialog).not.toHaveTextContent(/undefined|null|NaN|</)
+      expect(dialog.querySelector('img')).toBeNull()
+    })
+
+    it('shows an error inside the dialog when the credits request fails', async () => {
+      stubCatalogAndDetails([makeShow(1)], () => Promise.reject(new TypeError('Failed to fetch')))
+      render(<App />)
+
+      const dialog = await openShow('Show 1')
+
+      const alert = await within(dialog).findByRole('alert')
+      expect(alert).toHaveTextContent('Не вдалося завантажити авторів і акторів.')
+      expect(alert).toHaveTextContent('Failed to fetch')
+      expect(dialog).toHaveTextContent('Summary of show 1.')
+      expect(within(dialog).queryByRole('status')).not.toBeInTheDocument()
+    })
+
+    describe('closing', () => {
+      beforeEach(() => {
+        stubCatalogAndDetails([makeShow(1)], async () => jsonResponse(credits))
+      })
+
+      it('closes with the × button and gives focus back to the card', async () => {
+        render(<App />)
+        const dialog = await openShow('Show 1')
+
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Закрити' }))
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(screen.getByRole('button', { name: 'Show 1' })).toHaveFocus()
+      })
+
+      it('closes with the Escape key', async () => {
+        render(<App />)
+        await openShow('Show 1')
+
+        fireEvent.keyDown(document, { key: 'Escape' })
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      })
+
+      it('closes with a click outside the panel, but not with a click inside it', async () => {
+        render(<App />)
+        const dialog = await openShow('Show 1')
+
+        const heading = within(dialog).getByRole('heading', { name: 'Show 1' })
+        fireEvent.mouseDown(heading)
+        fireEvent.click(heading)
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+        const overlay = dialog.parentElement as HTMLElement
+        fireEvent.mouseDown(overlay)
+        fireEvent.click(overlay)
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      })
+
+      it('stays open when a text selection starts in the panel and ends over the backdrop', async () => {
+        render(<App />)
+        const dialog = await openShow('Show 1')
+
+        // The browser fires the click on the common ancestor of mousedown and mouseup: the backdrop.
+        fireEvent.mouseDown(within(dialog).getByText('Summary of show 1.'))
+        fireEvent.click(dialog.parentElement as HTMLElement)
+        await new Promise((resolve) => setTimeout(resolve, 300))
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument()
+      })
+
+      it('gives focus back to the card even when the click did not focus it', async () => {
+        render(<App />)
+        // Safari and Firefox on macOS do not focus a button on click, like fireEvent.click here.
+        fireEvent.click(await screen.findByRole('button', { name: 'Show 1' }))
+        const dialog = screen.getByRole('dialog', { name: 'Show 1' })
+
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Закрити' }))
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(screen.getByRole('button', { name: 'Show 1' })).toHaveFocus()
+      })
     })
   })
 

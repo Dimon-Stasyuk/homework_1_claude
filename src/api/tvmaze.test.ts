@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchShows, searchShows } from './tvmaze'
+import { fetchShowCredits, fetchShows, searchShows, showCreditsUrl } from './tvmaze'
 
 /** A fetch that never answers and rejects only when its signal aborts. */
 function stubHangingFetch() {
@@ -64,5 +64,38 @@ describe('searchShows', () => {
     stubHangingFetch()
 
     await expect(searchShows('girls', undefined, 20)).rejects.toThrow('Request timed out after 20 ms')
+  })
+})
+
+describe('fetchShowCredits', () => {
+  it('requests the show with embedded cast and crew and returns the names', async () => {
+    const body = {
+      id: 1,
+      _embedded: {
+        cast: Array.from({ length: 7 }, (_, i) => ({ person: { name: `Actor ${i + 1}` } })),
+        crew: [
+          { type: 'Executive Producer', person: { name: 'Producer' } },
+          { type: 'Creator', person: { name: 'Brian K. Vaughan' } },
+        ],
+      },
+    }
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(body)))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(fetchShowCredits(1)).resolves.toEqual({
+      creators: ['Brian K. Vaughan'],
+      cast: ['Actor 1', 'Actor 2', 'Actor 3', 'Actor 4', 'Actor 5'],
+    })
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.tvmaze.com/shows/1?embed[]=cast&embed[]=crew',
+      expect.anything(),
+    )
+    expect(showCreditsUrl(1)).toBe('https://api.tvmaze.com/shows/1?embed[]=cast&embed[]=crew')
+  })
+
+  it('rejects when the response has no embedded cast and crew', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: 1 }))))
+
+    await expect(fetchShowCredits(1)).rejects.toThrow('Unexpected response format')
   })
 })

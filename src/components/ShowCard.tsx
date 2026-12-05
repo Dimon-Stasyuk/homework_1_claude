@@ -4,9 +4,11 @@ import styles from './ShowCard.module.css'
 
 interface ShowCardProps {
   show: ShowCardData
+  /** `trigger` is the card's button; the details window gives focus back to it on close. */
+  onSelect: (show: ShowCardData, trigger: HTMLElement) => void
 }
 
-export function ShowCard({ show }: ShowCardProps) {
+export function ShowCard({ show, onSelect }: ShowCardProps) {
   const [imageFailed, setImageFailed] = useState(false)
   const hasPoster = show.posterUrl !== null && !imageFailed
 
@@ -27,7 +29,14 @@ export function ShowCard({ show }: ShowCardProps) {
       </div>
       <div className={styles.body}>
         <h2 className={styles.title} title={show.name}>
-          {show.name}
+          {/* The button's ::after covers the whole card, so a click anywhere opens the details. */}
+          <button
+            type="button"
+            className={styles.openButton}
+            onClick={(event) => onSelect(show, event.currentTarget)}
+          >
+            {show.name}
+          </button>
         </h2>
         <div className={styles.meta}>
           <span className={styles.year}>{show.year ?? 'Рік невідомий'}</span>

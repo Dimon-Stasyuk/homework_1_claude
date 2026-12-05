@@ -25,6 +25,7 @@
   --color-shadow: rgba(17, 17, 26, 0.06);
   --color-shadow-mid: rgba(17, 17, 26, 0.08);
   --color-shadow-strong: rgba(17, 17, 26, 0.16);
+  --color-backdrop: rgba(17, 17, 26, 0.55);
 
   color-scheme: light;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -53,6 +54,7 @@
   --color-shadow: rgba(0, 0, 0, 0.35);
   --color-shadow-mid: rgba(0, 0, 0, 0.45);
   --color-shadow-strong: rgba(0, 0, 0, 0.55);
+  --color-backdrop: rgba(0, 0, 0, 0.7);
 
   color-scheme: dark;
 }

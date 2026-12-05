@@ -1,0 +1,227 @@
+/* Animation durations must match MODAL_ANIMATION_MS in ShowDetailsModal.tsx. */
+
+/* Space above the panel. The panel is pinned to the top, not centred, so when it grows
+   (for example, a long cast list wraps to two lines) the title and the poster stay in place. */
+.overlay {
+  --overlay-top: max(1.5rem, 8vh);
+
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--overlay-top) 1.5rem 1.5rem;
+  background: var(--color-backdrop);
+  animation: fadeIn 200ms ease both;
+}
+
+.overlay.closing {
+  animation-name: fadeOut;
+}
+
+.panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  width: 100%;
+  max-width: 880px;
+  max-height: calc(100vh - var(--overlay-top) - 1.5rem);
+  /* On phones 100vh includes the area behind the browser toolbars; 100dvh does not. */
+  max-height: calc(100dvh - var(--overlay-top) - 1.5rem);
+  overflow-y: auto;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow:
+    0 4px 8px var(--color-shadow-mid),
+    0 24px 48px var(--color-shadow-strong);
+  animation: panelIn 200ms ease both;
+}
+
+.closing .panel {
+  animation-name: panelOut;
+}
+
+.closeButton {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    color 200ms ease,
+    border-color 200ms ease;
+}
+
+.closeButton:hover {
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
+}
+
+.closeIcon {
+  display: block;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 1.75;
+}
+
+.closeButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.posterFrame {
+  align-self: start;
+  overflow: hidden;
+  aspect-ratio: 210 / 295;
+  background: var(--color-poster-bg);
+}
+
+.poster,
+.posterPlaceholder {
+  width: 100%;
+  height: 100%;
+}
+
+.poster {
+  object-fit: cover;
+}
+
+.posterPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--color-placeholder-bg);
+  color: var(--color-text-soft);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 32px 32px;
+}
+
+.title {
+  margin: 0 40px 0 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.value {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.skeleton {
+  display: block;
+  width: 70%;
+  height: 1.5em;
+  border-radius: 6px;
+  background: var(--color-placeholder-bg);
+}
+
+.missing {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+@media (max-width: 600px) {
+  .overlay {
+    --overlay-top: 0.75rem;
+
+    padding: var(--overlay-top) 0.75rem 0.75rem;
+  }
+
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: calc(100vh - var(--overlay-top) - 0.75rem);
+    max-height: calc(100dvh - var(--overlay-top) - 0.75rem);
+  }
+
+  .posterFrame {
+    width: 55%;
+    margin: 20px auto 0;
+    border-radius: 8px;
+  }
+
+  .info {
+    padding: 20px;
+  }
+
+  .title {
+    margin-right: 0;
+    font-size: 1.625rem;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+@keyframes panelOut {
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .panel,
+  .closeButton {
+    transition: none;
+    animation: none;
+  }
+}

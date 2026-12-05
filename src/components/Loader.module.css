@@ -7,6 +7,20 @@
   color: var(--color-text-soft);
 }
 
+.inline {
+  justify-content: flex-start;
+  gap: 0.5rem;
+  /* Exactly one text line high, like the value that replaces it. */
+  height: 1.5em;
+  padding: 0;
+}
+
+.inline .spinner {
+  width: 1rem;
+  height: 1rem;
+  border-width: 2px;
+}
+
 .spinner {
   width: 1.5rem;
   height: 1.5rem;

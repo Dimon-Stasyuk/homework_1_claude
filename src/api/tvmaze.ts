@@ -1,3 +1,5 @@
+import { pickCast, pickCreators } from '../lib/show'
+
 export const SHOWS_URL = 'https://api.tvmaze.com/shows?page=0'
 
 export const SEARCH_URL = 'https://api.tvmaze.com/search/shows'
@@ -12,6 +14,9 @@ export interface TvmazeShow {
   premiered: string | null
   rating: { average: number | null }
   image: { medium: string; original: string } | null
+  genres: string[]
+  /** HTML, for example `<p>A <b>show</b> about…</p>`. */
+  summary: string | null
 }
 
 /** One item of the /search/shows response. */
@@ -20,8 +25,29 @@ interface TvmazeSearchResult {
   show: TvmazeShow
 }
 
+/** One item of the embedded `cast` list. */
+export interface TvmazeCastMember {
+  person: { name: string }
+}
+
+/** One item of the embedded `crew` list. */
+export interface TvmazeCrewMember {
+  type: string
+  person: { name: string }
+}
+
+/** Who made a show and who plays in it, as names. */
+export interface ShowCredits {
+  creators: string[]
+  cast: string[]
+}
+
 export function searchShowsUrl(query: string): string {
   return `${SEARCH_URL}?q=${encodeURIComponent(query)}`
+}
+
+export function showCreditsUrl(id: number): string {
+  return `https://api.tvmaze.com/shows/${id}?embed[]=cast&embed[]=crew`
 }
 
 async function requestJson(
@@ -67,4 +93,20 @@ export async function searchShows(
     throw new Error('Unexpected response format: expected an array of search results')
   }
   return (data as TvmazeSearchResult[]).map((result) => result.show)
+}
+
+export async function fetchShowCredits(
+  id: number,
+  signal?: AbortSignal,
+  timeoutMs: number = FETCH_TIMEOUT_MS,
+): Promise<ShowCredits> {
+  const data = await requestJson(showCreditsUrl(id), signal, timeoutMs)
+  const embedded = (data as { _embedded?: { cast?: unknown; crew?: unknown } } | null)?._embedded
+  if (!Array.isArray(embedded?.cast) || !Array.isArray(embedded?.crew)) {
+    throw new Error('Unexpected response format: expected embedded cast and crew')
+  }
+  return {
+    creators: pickCreators(embedded.crew as TvmazeCrewMember[]),
+    cast: pickCast(embedded.cast as TvmazeCastMember[]),
+  }
 }
